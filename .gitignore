@@ -1,0 +1,24 @@
+# Build artifacts
+bin/
+obj/
+*.user
+*.pdb
+
+# VS Code #
+.vscode/
+
+# ASP.NET / .NET Core
+project.lock.json
+project.fragment.lock.json
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# INI and ICO files
+*.ini
+*.ico
+
+# Logs
+*.log

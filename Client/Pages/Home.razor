@@ -1,0 +1,112 @@
+﻿@page "/"
+@using Shared
+@inject HttpClient Http
+
+<PageTitle>Pesquisa Eleitoral 2025</PageTitle>
+
+<div class="text-center mb-5">
+    <h3 class="text-secondary">Escolha o seu candidato</h3>
+    <p class="text-muted">Seu voto é processado instantaneamente via API e Cache.</p>
+</div>
+
+@if (opcoes == null)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Carregando...</span>
+        </div>
+        <p class="mt-2">Conectando à urna...</p>
+    </div>
+}
+else
+{
+    <div class="row justify-content-center">
+        @foreach (var opcao in opcoes)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm border-0 hover-effect">
+                    <div class="card-header text-white text-center py-3 @GetColorClass(opcao.Id)">
+                        <h5 class="m-0 fw-bold">@opcao.Nome</h5>
+                    </div>
+                    
+                    <div class="card-body text-center d-flex flex-column justify-content-center py-4">
+                        <h6 class="text-muted text-uppercase mb-3">Total de Votos</h6>
+                        <h1 class="display-3 fw-bold text-dark mb-0">@opcao.QuantidadeVotos</h1>
+                    </div>
+
+                    <div class="card-footer bg-white border-0 pb-4 px-4">
+                        <button class="btn btn-lg w-100 btn-outline-dark" 
+                                @onclick="() => Votar(opcao.Id)"
+                                disabled="@isVoting">
+                            @if (isVoting)
+                            {
+                                <span>Computando...</span>
+                            }
+                            else
+                            {
+                                <span>✅ CONFIRMA</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    /* Pequeno efeito ao passar o mouse */
+    .hover-effect { transition: transform 0.2s; }
+    .hover-effect:hover { transform: translateY(-5px); }
+</style>
+
+@code {
+    private List<OpcaoVoto>? opcoes;
+    private bool isVoting = false; // Para travar o botão enquanto vota
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarDados();
+    }
+
+    private async Task CarregarDados()
+    {
+        try 
+        {
+            opcoes = await Http.GetFromJsonAsync<List<OpcaoVoto>>("api/votacao");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Erro ao carregar: " + ex.Message);
+        }
+    }
+
+    private async Task Votar(int id)
+    {
+        isVoting = true; // Trava os botões
+        StateHasChanged(); // Atualiza a tela
+
+        // Simula um pequeno delay só para o usuário ver o efeito (opcional)
+        await Task.Delay(300); 
+
+        // Envia o voto
+        await Http.PostAsJsonAsync("api/votacao", new VotoRequest { OpcaoId = id });
+        
+        // Recarrega os dados
+        await CarregarDados();
+        
+        isVoting = false; // Destrava
+    }
+
+    // Função simples para dar cores diferentes aos cards
+    private string GetColorClass(int id)
+    {
+        return id switch
+        {
+            1 => "bg-primary",   // Azul
+            2 => "bg-danger",    // Vermelho
+            3 => "bg-success",   // Verde
+            _ => "bg-secondary"  // Cinza (padrão)
+        };
+    }
+}
